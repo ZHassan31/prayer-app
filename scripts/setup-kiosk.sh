@@ -84,9 +84,16 @@ HandleLidSwitchDocked=ignore
 IdleAction=ignore
 EOF
 
-# logind only reads its config at start-up. Without this restart the drop-in
-# above has no effect until the next reboot, and closing the lid still sleeps.
-sudo systemctl restart systemd-logind
+# logind only reads its config at start-up, so the drop-in above needs a
+# reload to take effect.
+#
+# Do NOT restart logind here. A restart makes it forget the running Xorg
+# session, and LightDM then starts a fresh greeter on the next free VT. That
+# greeter becomes the active VT, so the kiosk on vt7 is no longer displayed
+# and the panel is driven by the greeter's own DPMS timers — which is how the
+# screen ended up blank on 2026-11-20.
+sudo systemctl reload systemd-logind 2>/dev/null || \
+  echo "    (logind reload unsupported — the drop-in applies at next boot)"
 
 # ---------- 3b. Never auto-reboot from unattended upgrades ----------
 
@@ -157,13 +164,18 @@ fi
 # entirely, which also blocks the deliberate `xset dpms force off` that
 # kiosk-sleep.py uses at night — the command silently does nothing. So we
 # disable the timers but leave the extension on.
+#
+# The trailing `force on` matters: if the panel was blanked before this
+# session started (a greeter that came up first, a previous session that
+# blanked, a VT switch), nothing else turns it back on. Without it the kiosk
+# runs happily on a dark screen.
 echo "==> Writing display-power autostart entry"
 cat > "$HOME/.config/autostart/kiosk-display.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Kiosk Display Power
 Comment=Disable screen saver and idle blanking, keep DPMS available
-Exec=sh -c "xset s off; xset s noblank; xset +dpms; xset dpms 0 0 0"
+Exec=sh -c "xset s off; xset s noblank; xset +dpms; xset dpms 0 0 0; xset dpms force on"
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF
@@ -194,8 +206,8 @@ fi
 # screen still blanks correctly if the browser has crashed or is reloading.
 echo "==> Installing night blanking daemon"
 sudo apt-get install -y python3-pip >/dev/null 2>&1 || true
-python3 -m pip install --user --quiet adhan 2>/dev/null || \
-  echo "    (could not install adhan — the daemon will report it at startup)"
+python3 -m pip install --user --quiet adhanpy 2>/dev/null || \
+  echo "    (could not install adhanpy — the daemon will report it at startup)"
 
 install -m 755 "$(dirname "$0")/kiosk-sleep.py" "$HOME/kiosk-sleep.py" 2>/dev/null || true
 

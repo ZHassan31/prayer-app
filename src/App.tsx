@@ -205,12 +205,19 @@ export default function App() {
       timers.push(window.setTimeout(() => setSleeping(false), delay));
     };
 
-    if (Date.now() >= sleepAt) {
+    if (quiet.active) {
+      // Already inside the window — the app reloaded overnight, or the
+      // schedule was edited while quiet.
       enter();
-    } else {
+    } else if (Date.now() < sleepAt) {
       timers.push(
         window.setTimeout(enter, Math.max(0, sleepAt - Date.now())),
       );
+    } else {
+      // Past the window. `sleepAt` here is the Isha that opened it, so it is
+      // in the past; entering would flip `sleeping` on and straight back off
+      // again. Wait for the next schedule rebuild to arm the next window.
+      setSleeping(false);
     }
 
     return () => {

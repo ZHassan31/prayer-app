@@ -41,8 +41,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fcntl
+import os
 import subprocess
 import sys
+import tempfile
 import time
 from zoneinfo import ZoneInfo
 
@@ -111,10 +114,12 @@ def next_window(now: dt.datetime, coords, params, tz: ZoneInfo, args):
     """
     Works out the next (sleep_at, wake_at) pair at or after `now`.
 
-    Looks at today and tomorrow, because after Isha the relevant Fajr is
-    tomorrow's.
+    Looks at yesterday through tomorrow. Yesterday matters because a restart
+    between midnight and Fajr must still find the window that is currently
+    open — starting at today would skip it and leave the screen on until the
+    following night.
     """
-    for offset in (0, 1, 2):
+    for offset in (-1, 0, 1, 2):
         day = (now + dt.timedelta(days=offset)).date()
         isha, _ = times_for(day, coords, params, tz)
         _, fajr_tomorrow = times_for(day + dt.timedelta(days=1), coords, params, tz)
@@ -144,6 +149,23 @@ def set_display(on: bool) -> None:
         print("xset not found — install x11-xserver-utils", file=sys.stderr)
 
 
+def acquire_single_instance_lock() -> None:
+    """
+    Exits if another copy of this daemon is already running.
+
+    The daemon is launched from an XFCE autostart entry, so every X session
+    start spawns another copy. Two copies fight over the display: one blanks
+    the screen while the other is trying to wake it, and the panel ends up
+    dark at the wrong time.
+    """
+    path = os.path.join(tempfile.gettempdir(), f"kiosk-sleep-{os.getuid()}.lock")
+    fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("Another kiosk-sleep.py is already running; exiting.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lat", type=float, required=True)
@@ -159,6 +181,9 @@ def main() -> int:
         help="Print the schedule instead of touching the display",
     )
     args = parser.parse_args()
+
+    if not args.dry_run:
+        acquire_single_instance_lock()
 
     tz = ZoneInfo(args.tz)
     coords = (args.lat, args.lon)

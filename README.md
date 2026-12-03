@@ -20,6 +20,7 @@ your internet goes down.
 - **5 themes**, 12/24-hour clock; the wall clock shows HH:MM, the countdown ticks in seconds
 - **TV-optimised** — scales to any screen, hides the cursor when idle, keeps the screen awake
 - **Kiosk mode** — `?kiosk` hides the settings button for a locked-down display
+- **Night blanking** — the display switches off after Isha and back on before Fajr
 - **Offline-first** — settings stored in `localStorage`, no backend required
 
 ---
@@ -377,6 +378,30 @@ So a TV left on for weeks still picks up a new deploy without anyone touching
 it. A 30-second cooldown guard prevents a reload loop if a browser serves a
 cached HTML shell alongside a fresh `version.json`.
 
+### Night screen blanking
+
+The screen has no reason to glow between Isha and Fajr, so it is switched off
+overnight. Two pieces cooperate:
+
+1. **The app** stops rendering and polling (`src/lib/sleep.ts` decides the
+   window, `App.tsx` acts on it). This is cosmetic — a browser cannot turn a
+   display off.
+2. **`scripts/kiosk-sleep.py`** runs on the display box and does the real work
+   via DPMS: `xset dpms force off` after Isha, `force on` before Fajr.
+
+The daemon computes its own prayer times rather than reading them from the app,
+so the screen still blanks correctly if the browser has crashed or is reloading.
+It is installed and started by `scripts/setup-kiosk.sh`.
+
+Timings are configurable in the app's settings (`sleepEnabled`,
+`sleepAfterIsha`, `sleepBeforeFajr`). The daemon takes the equivalent
+`--after-isha` / `--before-fajr` flags; keep the two in step.
+
+> **DPMS must stay enabled.** `xset -dpms` disables the extension outright,
+> which also silently breaks the deliberate `xset dpms force off`. The autostart
+> entry therefore disables the *timers* (`xset dpms 0 0 0`) but leaves the
+> extension on.
+
 ### Adhan audio
 
 The adhan plays automatically when a prayer time arrives. Three things to know:
@@ -457,6 +482,7 @@ src/
     settings.ts              defaults, validation, persistence, config merge
     config.ts                runtime /config.json loader
     version.ts               build-id polling + auto-reload
+    sleep.ts                 night quiet window calculation
     format.ts                time / date / countdown formatting
 ```
 
@@ -576,6 +602,57 @@ then browse to `http://<ip>:8080/`.
 **Screen dims after a while**
 The app requests a Screen Wake Lock, but not all TV browsers support it. Check
 your TV's energy-saving settings and disable auto-standby.
+
+**Screen is completely blank and won't come back**
+Check whether the kiosk is even the visible session. The box should have exactly
+one X server, on `vt7`:
+
+```bash
+cat /sys/class/tty/tty0/active          # expect tty7
+loginctl list-sessions --no-legend      # expect one seat0 session, the kiosk
+ps -eo pid,user,args | grep [X]org      # expect a single Xorg on :0
+```
+
+If you see a **second** Xorg on `:1`/`vt8` running as `lightdm`, a stray
+greeter has taken over the display. The kiosk is still running on `:0`, but
+nothing is showing it, and the greeter's own DPMS timers are what darkened the
+panel.
+
+The cause is `systemctl restart systemd-logind`. A restart makes logind forget
+the running Xorg session, and LightDM then starts a fresh greeter on the next
+free VT. `setup-kiosk.sh` used to do this; it now uses `systemctl reload`
+instead. If you hit this on a box provisioned with an older script, a reboot
+clears it.
+
+> Do **not** try to fix this with `dm-tool switch-to-user` or the LightDM D-Bus
+> `SwitchToUser` call. Once the kiosk session is orphaned, LightDM cannot
+> re-attach to it and will spawn yet another X server on a new VT instead,
+> making things worse.
+
+**Which output is the TV?**
+Check the per-output DPMS state rather than the backlight:
+
+```bash
+for f in /sys/class/drm/card0-*/dpms; do echo "$(basename $(dirname $f)): $(cat $f)"; done
+```
+
+The TV is whichever output is `connected` **and** `On`. On the reference box
+that is `card0-DP-2` (external monitor); `card0-eDP-1` is the internal laptop
+panel, which reads `Off` whenever the lid is shut — that is normal and not a
+fault. `intel_backlight/bl_power` likewise refers only to the internal panel,
+so it is not a useful signal on a lid-closed box.
+
+**Night blanking doesn't wake the screen**
+Check the daemon's log on the box:
+
+```bash
+tail -n 40 ~/kiosk-sleep.log
+```
+
+It should show a `blanking now, waking at HH:MM` / `display restored` pair per
+night. If the log stops mid-window, the daemon was restarted between midnight
+and Fajr — `next_window()` looks at yesterday as well as today so it can still
+find the open window.
 
 **Settings button is missing**
 You're in kiosk mode (`?kiosk`). Remove the query string, or press `S`.

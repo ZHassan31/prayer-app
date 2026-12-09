@@ -1,4 +1,5 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
+import { dateTimeFormat } from './intl';
 
 /* ------------------------------------------------------------------ *
  * Prayer keys
@@ -88,7 +89,7 @@ export interface Selection {
 
 /** Returns the civil (calendar) date in a given IANA timezone. */
 export function civilDateInTimeZone(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = dateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

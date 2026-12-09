@@ -73,12 +73,3 @@ export function findDueAdhan(
 export function markAdhanPlayed(entry: PrayerEntry, now: Date): void {
   writeLastPlayed(`${dayKey(now)}:${entry.key}`);
 }
-
-/** Clears the dedupe record — used by the settings panel "test" button. */
-export function resetAdhanHistory(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore */
-  }
-}

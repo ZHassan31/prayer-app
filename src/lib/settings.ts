@@ -270,28 +270,11 @@ export function applyConfig(
   return { settings: next, changed };
 }
 
-/** True when this device has never saved settings. */
-export function hasStoredSettings(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
 export function saveSettings(settings: Settings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
     /* storage may be unavailable (private mode) — ignore */
-  }
-}
-
-export function clearSettings(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* ignore */
   }
 }
 

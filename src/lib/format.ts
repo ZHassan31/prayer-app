@@ -1,4 +1,5 @@
 import { hijriParts, type HijriParts } from './hijri';
+import { dateTimeFormat } from './intl';
 
 export const pad2 = (value: number): string => String(value).padStart(2, '0');
 
@@ -7,7 +8,7 @@ export function formatClock(
   timeZone: string,
   use24Hour: boolean,
 ): string {
-  return new Intl.DateTimeFormat(use24Hour ? 'en-GB' : 'en-US', {
+  return dateTimeFormat(use24Hour ? 'en-GB' : 'en-US', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: !use24Hour,
@@ -16,7 +17,7 @@ export function formatClock(
 }
 
 export function formatGregorian(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateTimeFormat('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

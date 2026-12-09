@@ -15,6 +15,8 @@
  * Data is CC-BY 4.0, so attribution is required wherever it is displayed.
  */
 
+import { dateTimeFormat } from './intl';
+
 const API = 'https://api.open-meteo.com/v1/forecast';
 
 /** How stale `current.time` may be before we flag the reading. */
@@ -319,7 +321,7 @@ export function weekdayLabel(date: string, timezone: string): string {
   // Anchor at noon UTC so the label cannot slip a day at the boundary.
   const parsed = new Date(`${date}T12:00:00Z`);
   if (!Number.isFinite(parsed.getTime())) return date;
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateTimeFormat('en-GB', {
     weekday: 'short',
     timeZone: timezone,
   }).format(parsed);
@@ -331,7 +333,7 @@ export function hourLabel(
   timezone: string,
   use24Hour: boolean,
 ): string {
-  return new Intl.DateTimeFormat(use24Hour ? 'en-GB' : 'en-US', {
+  return dateTimeFormat(use24Hour ? 'en-GB' : 'en-US', {
     hour: 'numeric',
     hour12: !use24Hour,
     timeZone: timezone,

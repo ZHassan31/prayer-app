@@ -31,8 +31,6 @@ export interface AppConfig {
   sleepBeforeSunrise?: number;
 }
 
-let cached: AppConfig = {};
-
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -101,18 +99,9 @@ function sanitize(raw: unknown): AppConfig {
 export async function loadConfig(): Promise<AppConfig> {
   try {
     const response = await fetch('/config.json', { cache: 'no-store' });
-    if (!response.ok) {
-      cached = {};
-      return cached;
-    }
-    cached = sanitize(await response.json());
-    return cached;
+    if (!response.ok) return {};
+    return sanitize(await response.json());
   } catch {
-    cached = {};
-    return cached;
+    return {};
   }
-}
-
-export function getConfig(): AppConfig {
-  return cached;
 }

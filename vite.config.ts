@@ -19,18 +19,30 @@ const BUILD_ID = process.env.BUILD_ID || String(Date.now());
  * It deliberately lives outside public/ so it can never be copied into
  * dist/ and baked into the Docker image.
  */
+/**
+ * Minimal shape of the connect middleware the dev plugin needs, so the
+ * config does not depend on Vite internals or reach for `any`.
+ */
+interface MiddlewareServer {
+  middlewares: {
+    use(
+      path: string,
+      handler: (req: unknown, res: MiddlewareResponse, next: () => void) => void,
+    ): void;
+  };
+}
+
+interface MiddlewareResponse {
+  statusCode: number;
+  setHeader(name: string, value: string): void;
+  end(body?: string): void;
+}
+
 function devConfigPlugin() {
   return {
     name: 'dev-serve-config',
     apply: 'serve' as const,
-    configureServer(server: {
-      middlewares: {
-        use: (
-          path: string,
-          handler: (req: unknown, res: any, next: () => void) => void,
-        ) => void;
-      };
-    }) {
+    configureServer(server: MiddlewareServer) {
       server.middlewares.use('/config.json', (_req, res) => {
         const file = resolve(__dirname, 'config.json');
         if (!existsSync(file)) {

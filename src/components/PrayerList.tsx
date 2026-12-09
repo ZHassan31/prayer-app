@@ -1,3 +1,4 @@
+import { dateTimeFormat } from '../lib/intl';
 import { formatClock } from '../lib/format';
 import type { PrayerEntry, Selection } from '../lib/prayer';
 
@@ -9,6 +10,21 @@ interface Props {
   now: Date;
 }
 
+/**
+ * `YYYY-MM-DD` for an instant in the display timezone.
+ *
+ * Hoisted to module scope: this runs once per schedule entry per render, and
+ * building a formatter inside the component made that a per-row cost.
+ */
+function civilDayKey(date: Date, timeZone: string): string {
+  return dateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
 export function PrayerList({
   schedule,
   selection,
@@ -17,16 +33,8 @@ export function PrayerList({
   now,
 }: Props) {
   /* Show today's six events (yesterday/tomorrow are only for lookups). */
-  const dayKey = (date: Date) =>
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(date);
-
-  const todayKey = dayKey(now);
-  const today = schedule.filter((entry) => dayKey(entry.time) === todayKey);
+  const todayKey = civilDayKey(now, timeZone);
+  const today = schedule.filter((entry) => civilDayKey(entry.time, timeZone) === todayKey);
 
   const rows = today.length > 0 ? today : schedule.slice(0, 6);
 

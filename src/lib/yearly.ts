@@ -15,6 +15,7 @@
 
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
 import { PRAYER_KEYS, type PrayerKey, type PrayerSettings } from './prayer';
+import { dateTimeFormat } from './intl';
 
 /** The gaps we report, as [from, to] pairs of prayer keys. */
 export const INTERVALS = [
@@ -240,7 +241,7 @@ export function formatDuration(minutes: number): string {
 
 /** Short month name for a 1-12 month number. */
 export function monthName(month: number): string {
-  return new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(
+  return dateTimeFormat('en-GB', { month: 'short' }).format(
     new Date(2024, month - 1, 1),
   );
 }

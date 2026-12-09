@@ -24,16 +24,14 @@ import {
   type Settings,
 } from './lib/settings';
 import { sleepWindow } from './lib/sleep';
-
-/** Narrows a prayer key to one that has an adhan (sunrise never does). */
-function isAdhanPrayerKey(
-  key: string,
-): key is AdhanPrayerKey {
-  return (ADHAN_PRAYER_KEYS as string[]).includes(key);
-}
 import { useAutoReload } from './lib/version';
 
 const KIOSK = new URLSearchParams(window.location.search).has('kiosk');
+
+/** Narrows a prayer key to one that has an adhan (sunrise never does). */
+function isAdhanPrayerKey(key: string): key is AdhanPrayerKey {
+  return (ADHAN_PRAYER_KEYS as string[]).includes(key);
+}
 
 /**
  * Traffic-light lead times before the next prayer.

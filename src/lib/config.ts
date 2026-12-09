@@ -28,7 +28,7 @@ export interface AppConfig {
   adhanPrayers?: string[];
   sleepEnabled?: boolean;
   sleepAfterIsha?: number;
-  sleepBeforeFajr?: number;
+  sleepBeforeSunrise?: number;
 }
 
 let cached: AppConfig = {};
@@ -77,8 +77,8 @@ function sanitize(raw: unknown): AppConfig {
   if (isFiniteNumber(input.sleepAfterIsha)) {
     out.sleepAfterIsha = Math.min(180, Math.max(0, Math.round(input.sleepAfterIsha)));
   }
-  if (isFiniteNumber(input.sleepBeforeFajr)) {
-    out.sleepBeforeFajr = Math.min(120, Math.max(0, Math.round(input.sleepBeforeFajr)));
+  if (isFiniteNumber(input.sleepBeforeSunrise)) {
+    out.sleepBeforeSunrise = Math.min(120, Math.max(0, Math.round(input.sleepBeforeSunrise)));
   }
   if (isFiniteNumber(input.hijriOffset)) {
     out.hijriOffset = Math.min(3, Math.max(-3, Math.round(input.hijriOffset)));

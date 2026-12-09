@@ -186,7 +186,7 @@ export default function App() {
     const quiet = sleepWindow(schedule, new Date(), {
       enabled: settings.sleepEnabled,
       afterIshaMinutes: settings.sleepAfterIsha,
-      beforeFajrMinutes: settings.sleepBeforeFajr,
+      beforeSunriseMinutes: settings.sleepBeforeSunrise,
     });
 
     if (!quiet.sleepAt || !quiet.wakeAt) {
@@ -227,7 +227,7 @@ export default function App() {
     schedule,
     settings.sleepEnabled,
     settings.sleepAfterIsha,
-    settings.sleepBeforeFajr,
+    settings.sleepBeforeSunrise,
   ]);
 
   /*

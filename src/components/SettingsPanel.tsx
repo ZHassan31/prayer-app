@@ -356,8 +356,8 @@ export function SettingsPanel({
           <section className="section">
             <h3>Night quiet window</h3>
             <p className="hint">
-              Blanks the screen between Isha and Fajr. The machine stays awake,
-              so the Fajr adhan still plays.
+              Blanks the screen between Isha and Sunrise. The machine stays
+              awake, so the Fajr adhan still plays.
             </p>
 
             <label className="toggle">
@@ -385,16 +385,16 @@ export function SettingsPanel({
             </label>
 
             <label className="field">
-              <span>Wake {draft.sleepBeforeFajr} min before Fajr</span>
+              <span>Wake {draft.sleepBeforeSunrise} min before Sunrise</span>
               <input
                 type="range"
                 min={0}
                 max={60}
                 step={5}
-                value={draft.sleepBeforeFajr}
+                value={draft.sleepBeforeSunrise}
                 disabled={!draft.sleepEnabled}
                 onChange={(e) =>
-                  update('sleepBeforeFajr', Number(e.target.value))
+                  update('sleepBeforeSunrise', Number(e.target.value))
                 }
               />
             </label>

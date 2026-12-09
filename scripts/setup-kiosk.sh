@@ -215,8 +215,8 @@ cat > "$HOME/.config/autostart/kiosk-sleep.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Kiosk Night Blanking
-Comment=Blank the display between Isha and Fajr
-Exec=python3 $HOME/kiosk-sleep.py --lat ${KIOSK_LAT:-51.4613} --lon ${KIOSK_LON:--0.1866} --tz ${KIOSK_TZ:-Europe/London} --method ${KIOSK_METHOD:-MoonsightingCommittee} --madhab ${KIOSK_MADHAB:-shafi}
+Comment=Blank the display between Isha and Sunrise
+Exec=python3 $HOME/kiosk-sleep.py --lat ${KIOSK_LAT:-51.4613} --lon ${KIOSK_LON:--0.1866} --tz ${KIOSK_TZ:-Europe/London} --method ${KIOSK_METHOD:-MoonsightingCommittee} --madhab ${KIOSK_MADHAB:-shafi} --after-isha ${KIOSK_AFTER_ISHA:-5} --before-sunrise ${KIOSK_BEFORE_SUNRISE:-0}
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF

@@ -29,12 +29,12 @@ export interface Settings {
   adhanVolume: number;
   /** Which prayer times should play. Sunrise is never included. */
   adhanPrayers: AdhanPrayerKey[];
-  /** Dim the screen and stop polling between Isha and Fajr. */
+  /** Dim the screen and stop polling between Isha and Sunrise. */
   sleepEnabled: boolean;
   /** Minutes after Isha before the screen goes quiet. */
   sleepAfterIsha: number;
-  /** Minutes before Fajr to wake, so the countdown is already showing. */
-  sleepBeforeFajr: number;
+  /** Minutes before Sunrise to wake, so the countdown is already showing. */
+  sleepBeforeSunrise: number;
   /** Set once the user has saved their own location. */
   configured: boolean;
 }
@@ -92,8 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   // On by default: a glowing screen at 2am is the thing most people want
   // gone, and the adhan still plays because the machine stays awake.
   sleepEnabled: true,
-  sleepAfterIsha: 30,
-  sleepBeforeFajr: 10,
+  sleepAfterIsha: 5,
+  sleepBeforeSunrise: 0,
   configured: false,
 };
 
@@ -171,11 +171,11 @@ export function normalizeSettings(raw: unknown): Settings {
       180,
       DEFAULT_SETTINGS.sleepAfterIsha,
     ),
-    sleepBeforeFajr: clampNumber(
-      input.sleepBeforeFajr,
+    sleepBeforeSunrise: clampNumber(
+      input.sleepBeforeSunrise,
       0,
       120,
-      DEFAULT_SETTINGS.sleepBeforeFajr,
+      DEFAULT_SETTINGS.sleepBeforeSunrise,
     ),
     configured: input.configured === true,
   };
@@ -242,7 +242,7 @@ export function applyConfig(
     ),
     sleepEnabled: config.sleepEnabled ?? settings.sleepEnabled,
     sleepAfterIsha: config.sleepAfterIsha ?? settings.sleepAfterIsha,
-    sleepBeforeFajr: config.sleepBeforeFajr ?? settings.sleepBeforeFajr,
+    sleepBeforeSunrise: config.sleepBeforeSunrise ?? settings.sleepBeforeSunrise,
     adjustments: config.adjustments
       ? { ...settings.adjustments, ...config.adjustments }
       : settings.adjustments,
@@ -263,7 +263,7 @@ export function applyConfig(
     JSON.stringify(next.adhanPrayers) !== JSON.stringify(settings.adhanPrayers) ||
     next.sleepEnabled !== settings.sleepEnabled ||
     next.sleepAfterIsha !== settings.sleepAfterIsha ||
-    next.sleepBeforeFajr !== settings.sleepBeforeFajr ||
+    next.sleepBeforeSunrise !== settings.sleepBeforeSunrise ||
     JSON.stringify(next.adjustments) !== JSON.stringify(settings.adjustments) ||
     next.configured !== settings.configured;
 

@@ -12,8 +12,8 @@
   "adhanVolume": 1,
   "adhanPrayers": ["dhuhr", "asr", "maghrib", "isha"],
   "sleepEnabled": true,
-  "sleepAfterIsha": 30,
-  "sleepBeforeFajr": 10,
+  "sleepAfterIsha": 5,
+  "sleepBeforeSunrise": 0,
   "adjustments": {
     "fajr": 0,
     "sunrise": 0,

@@ -1,7 +1,7 @@
 /**
  * Night-time quiet window.
  *
- * The screen has no reason to glow between Isha and Fajr. This module decides
+ * The screen has no reason to glow between Isha and Sunrise. This module decides
  * when the app should stand down: a black canvas, no polling, no animation.
  *
  * It deliberately does NOT try to blank the display itself — a browser cannot
@@ -18,8 +18,8 @@ export interface SleepOptions {
   enabled: boolean;
   /** Minutes after Isha before the screen goes quiet. */
   afterIshaMinutes: number;
-  /** Minutes before Fajr to wake, so the countdown is already showing. */
-  beforeFajrMinutes: number;
+  /** Minutes before Sunrise to wake, so the countdown is already showing. */
+  beforeSunriseMinutes: number;
 }
 
 export interface SleepWindow {
@@ -36,7 +36,7 @@ const MINUTE = 60_000;
 /**
  * Shortest window worth honouring.
  *
- * At high latitudes Isha and Fajr can nearly meet in summer, and a window of
+ * At high latitudes Isha and Sunrise can nearly meet in summer, and a window of
  * a few minutes would make the screen flicker off and on. Below this the app
  * simply stays awake.
  */
@@ -73,13 +73,13 @@ function firstAfter(
  * Works out the quiet window around `now`.
  *
  * `schedule` must span yesterday → tomorrow (which `buildSchedule` already
- * does), so both tonight's Isha and tomorrow's Fajr are present.
+ * does), so both tonight's Isha and tomorrow's Sunrise are present.
  *
- * The wake-up is the first Fajr *after the Isha that opens the window*, not
- * the first Fajr after `now`. Those differ during the day: at midday the most
- * recent Isha is yesterday's, and pairing it with tomorrow's Fajr would build
- * a 35-hour window that swallows the entire day. Anchoring the Fajr to the
- * Isha keeps the window at one night.
+ * The wake-up is the first Sunrise *after the Isha that opens the window*,
+ * not the first Sunrise after `now`. Those differ during the day: at midday
+ * the most recent Isha is yesterday's, and pairing it with tomorrow's Sunrise
+ * would build a 35-hour window that swallows the entire day. Anchoring the
+ * Sunrise to the Isha keeps the window at one night.
  */
 export function sleepWindow(
   schedule: PrayerEntry[],
@@ -91,19 +91,19 @@ export function sleepWindow(
 
   const stamp = now.getTime();
 
-  // Tonight's Isha is the most recent one; the wake-up is the Fajr that
+  // Tonight's Isha is the most recent one; the wake-up is the Sunrise that
   // follows it.
   const isha = lastBefore(schedule, 'isha', stamp);
   if (!isha) return idle;
 
-  const fajr = firstAfter(schedule, 'fajr', isha.time.getTime());
-  if (!fajr) return idle;
+  const sunrise = firstAfter(schedule, 'sunrise', isha.time.getTime());
+  if (!sunrise) return idle;
 
   const sleepAt = new Date(
     isha.time.getTime() + options.afterIshaMinutes * MINUTE,
   );
   const wakeAt = new Date(
-    fajr.time.getTime() - options.beforeFajrMinutes * MINUTE,
+    sunrise.time.getTime() - options.beforeSunriseMinutes * MINUTE,
   );
 
   // Inverted or vanishingly short windows happen at high latitudes in summer.

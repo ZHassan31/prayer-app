@@ -2,7 +2,7 @@
 """
 Prayer Times — night screen blanking.
 
-Turns the display off after Isha and back on before Fajr, so the panel is not
+Turns the display off after Isha and back on at Sunrise, so the panel is not
 lit all night. The machine stays awake throughout, which means the Fajr adhan
 still plays: audio does not depend on the display.
 
@@ -62,8 +62,9 @@ except ImportError:
     )
 
 
-# Shortest window worth honouring. At high latitudes Isha and Fajr can nearly
-# meet in summer; below this the screen would flicker off and on, so we stay on.
+# Shortest window worth honouring. At high latitudes Isha and Sunrise can
+# nearly meet in summer; below this the screen would flicker off and on, so we
+# stay on.
 MIN_WINDOW = dt.timedelta(minutes=60)
 
 # Maps the method names used by the web app to adhanpy's enum.
@@ -98,7 +99,7 @@ def build_params(method: str, madhab: str) -> CalculationParameters:
 
 
 def times_for(day: dt.date, coords, params, tz: ZoneInfo):
-    """Returns (isha, fajr) for a civil date, as timezone-aware datetimes."""
+    """Returns (isha, sunrise) for a civil date, as timezone-aware datetimes."""
     # adhanpy reads only Y/M/D from this value.
     anchor = dt.datetime(day.year, day.month, day.day, 12, 0, 0, tzinfo=tz)
     times = PrayerTimes(
@@ -107,7 +108,7 @@ def times_for(day: dt.date, coords, params, tz: ZoneInfo):
         calculation_parameters=params,
         time_zone=tz,
     )
-    return times.isha, times.fajr
+    return times.isha, times.sunrise
 
 
 def next_window(now: dt.datetime, coords, params, tz: ZoneInfo, args):
@@ -115,17 +116,17 @@ def next_window(now: dt.datetime, coords, params, tz: ZoneInfo, args):
     Works out the next (sleep_at, wake_at) pair at or after `now`.
 
     Looks at yesterday through tomorrow. Yesterday matters because a restart
-    between midnight and Fajr must still find the window that is currently
+    between midnight and Sunrise must still find the window that is currently
     open — starting at today would skip it and leave the screen on until the
     following night.
     """
     for offset in (-1, 0, 1, 2):
         day = (now + dt.timedelta(days=offset)).date()
         isha, _ = times_for(day, coords, params, tz)
-        _, fajr_tomorrow = times_for(day + dt.timedelta(days=1), coords, params, tz)
+        _, sunrise_tomorrow = times_for(day + dt.timedelta(days=1), coords, params, tz)
 
         sleep_at = isha + dt.timedelta(minutes=args.after_isha)
-        wake_at = fajr_tomorrow - dt.timedelta(minutes=args.before_fajr)
+        wake_at = sunrise_tomorrow - dt.timedelta(minutes=args.before_sunrise)
 
         if wake_at - sleep_at < MIN_WINDOW:
             continue
@@ -173,8 +174,8 @@ def main() -> int:
     parser.add_argument("--tz", default="Europe/London")
     parser.add_argument("--method", default="MoonsightingCommittee")
     parser.add_argument("--madhab", default="shafi", choices=["shafi", "hanafi"])
-    parser.add_argument("--after-isha", type=int, default=30, metavar="MIN")
-    parser.add_argument("--before-fajr", type=int, default=10, metavar="MIN")
+    parser.add_argument("--after-isha", type=int, default=5, metavar="MIN")
+    parser.add_argument("--before-sunrise", type=int, default=0, metavar="MIN")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -191,7 +192,7 @@ def main() -> int:
 
     print(
         f"Night blanking active: {args.after_isha} min after Isha, "
-        f"{args.before_fajr} min before Fajr ({args.tz})"
+        f"{args.before_sunrise} min before Sunrise ({args.tz})"
     )
 
     while True:

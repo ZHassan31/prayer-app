@@ -20,7 +20,7 @@ your internet goes down.
 - **5 themes**, 12/24-hour clock; the wall clock shows HH:MM, the countdown ticks in seconds
 - **TV-optimised** — scales to any screen, hides the cursor when idle, keeps the screen awake
 - **Kiosk mode** — `?kiosk` hides the settings button for a locked-down display
-- **Night blanking** — the display switches off after Isha and back on before Fajr
+- **Night blanking** — the display switches off after Isha and back on at Sunrise
 - **Offline-first** — settings stored in `localStorage`, no backend required
 
 ---
@@ -380,22 +380,29 @@ cached HTML shell alongside a fresh `version.json`.
 
 ### Night screen blanking
 
-The screen has no reason to glow between Isha and Fajr, so it is switched off
-overnight. Two pieces cooperate:
+The screen has no reason to glow between Isha and Sunrise, so it is switched
+off overnight. Two pieces cooperate:
 
 1. **The app** stops rendering and polling (`src/lib/sleep.ts` decides the
    window, `App.tsx` acts on it). This is cosmetic — a browser cannot turn a
    display off.
 2. **`scripts/kiosk-sleep.py`** runs on the display box and does the real work
-   via DPMS: `xset dpms force off` after Isha, `force on` before Fajr.
+   via DPMS: `xset dpms force off` after Isha, `force on` at Sunrise.
 
 The daemon computes its own prayer times rather than reading them from the app,
 so the screen still blanks correctly if the browser has crashed or is reloading.
 It is installed and started by `scripts/setup-kiosk.sh`.
 
 Timings are configurable in the app's settings (`sleepEnabled`,
-`sleepAfterIsha`, `sleepBeforeFajr`). The daemon takes the equivalent
-`--after-isha` / `--before-fajr` flags; keep the two in step.
+`sleepAfterIsha`, `sleepBeforeSunrise`). The daemon takes the equivalent
+`--after-isha` / `--before-sunrise` flags; keep the two in step. The defaults
+are **5 minutes after Isha** and **0 minutes before Sunrise** (i.e. the screen
+comes back exactly at Sunrise).
+
+> **The wake-up is Sunrise, not Fajr.** Fajr is still dark, so waking then would
+> leave the panel lit through the darkest part of the morning. Sunrise is the
+> first moment the display is actually useful. The Fajr adhan is unaffected —
+> the machine never sleeps, only the display switches off.
 
 > **DPMS must stay enabled.** `xset -dpms` disables the extension outright,
 > which also silently breaks the deliberate `xset dpms force off`. The autostart
@@ -651,8 +658,8 @@ tail -n 40 ~/kiosk-sleep.log
 
 It should show a `blanking now, waking at HH:MM` / `display restored` pair per
 night. If the log stops mid-window, the daemon was restarted between midnight
-and Fajr — `next_window()` looks at yesterday as well as today so it can still
-find the open window.
+and Sunrise — `next_window()` looks at yesterday as well as today so it can
+still find the open window.
 
 **Settings button is missing**
 You're in kiosk mode (`?kiosk`). Remove the query string, or press `S`.

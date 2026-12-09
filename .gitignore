@@ -16,3 +16,5 @@ __pycache__/
 # Runtime config — contains the real location. Never commit this.
 public/config.json
 config.json
+# Only Copilot is used here; keep Claude harness artifacts out of the repo.
+.claude/

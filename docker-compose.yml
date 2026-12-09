@@ -38,7 +38,12 @@ services:
     # The original containrrr/watchtower is unmaintained and ships a Docker
     # client that is too old for Docker 25+ ("client version 1.25 is too old").
     # This is the actively maintained fork.
-    image: nickfedor/watchtower:latest
+    #
+    # Pinned to an exact version AND digest: this container holds the Docker
+    # socket (root-equivalent on the host), so a repointed `latest` tag would
+    # be a full host compromise. Bump both together, deliberately.
+    #   docker buildx imagetools inspect nickfedor/watchtower:1.25.0
+    image: nickfedor/watchtower:1.25.0@sha256:319ead263bd498962c50c15fa7ba829cbbda002ca59a059847e72b3668c7f907
     container_name: watchtower
     restart: unless-stopped
     volumes:

@@ -19,6 +19,8 @@ FROM nginx:1.27-alpine AS runtime
 
 # SPA-friendly nginx config with long-lived asset caching.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Hardening headers, included by each location that sets its own Cache-Control.
+COPY nginx-security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # Health endpoint used by Docker / Watchtower / uptime checks.

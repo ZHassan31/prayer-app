@@ -10,3 +10,9 @@ dist
 
 # Never bake the real location into the image.
 config.json
+
+# Vite reads .env.local at build time and inlines VITE_ vars into the public
+# bundle, so a local `docker build` would otherwise copy the key into the image.
+.env
+.env.local
+.env.*.local
